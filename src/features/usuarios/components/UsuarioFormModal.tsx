@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Loader2, Search } from "lucide-react"
 import { consultarDocumento } from "@/api/usuariosApi"
+import { PasswordInput } from "@/components/ui/PasswordInput"
 import type { Rol, UsuarioRequest } from "@/types/usuario"
 
 interface UsuarioFormModalProps {
@@ -172,11 +173,14 @@ export function UsuarioFormModal({ roles, onClose, onSubmit }: UsuarioFormModalP
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-medium">Contraseña temporal</label>
-          <input
-            type="password"
+          <label htmlFor="usuario-password" className="text-sm font-medium">Contraseña temporal</label>
+          <PasswordInput
+            id="usuario-password"
+            icon={null}
+            compacto
+            autoComplete="new-password"
             minLength={8}
-            className="w-full rounded-md border px-3 py-2 text-sm"
+            placeholder="Mínimo 8 caracteres"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             required
