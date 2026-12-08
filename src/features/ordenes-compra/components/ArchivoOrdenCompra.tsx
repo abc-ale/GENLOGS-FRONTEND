@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { ExternalLink, Loader2, Paperclip, Upload } from 'lucide-react'
 import { useAdjuntarArchivoOrdenCompra } from '../hooks/useOrdenesCompra'
+import { archivoDisponible } from '@/lib/archivos'
 
 /** Formatos aceptados para el archivo del cliente: PDF, imágenes, Word y Excel. */
 const TIPOS_PERMITIDOS = [
@@ -52,6 +53,9 @@ export function ArchivoOrdenCompra({ idOrdenCompra, numero, urlArchivo, soloLect
   const inputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const adjuntar = useAdjuntarArchivoOrdenCompra()
+  // Un archivo de prueba con dirección inventada (cdn.genlogs.example) no se puede abrir:
+  // se trata como si la orden no tuviera archivo y se ofrece "Adjuntar".
+  const disponible = archivoDisponible(urlArchivo)
 
   function onSeleccionar(event: React.ChangeEvent<HTMLInputElement>) {
     const archivo = event.target.files?.[0]
@@ -75,7 +79,7 @@ export function ArchivoOrdenCompra({ idOrdenCompra, numero, urlArchivo, soloLect
   return (
     <div className="flex min-w-40 flex-col gap-1">
       <div className="flex items-center gap-3">
-        {urlArchivo && (
+        {disponible && urlArchivo && (
           <a
             href={urlArchivo}
             target="_blank"
@@ -89,7 +93,7 @@ export function ArchivoOrdenCompra({ idOrdenCompra, numero, urlArchivo, soloLect
           </a>
         )}
 
-        {soloLectura && !urlArchivo && <span className="text-muted-foreground">—</span>}
+        {soloLectura && !disponible && <span className="text-muted-foreground">—</span>}
 
         {!soloLectura && (
         <button
@@ -103,7 +107,7 @@ export function ArchivoOrdenCompra({ idOrdenCompra, numero, urlArchivo, soloLect
           ) : (
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {adjuntar.isPending ? 'Subiendo…' : urlArchivo ? 'Reemplazar' : 'Adjuntar'}
+          {adjuntar.isPending ? 'Subiendo…' : disponible ? 'Reemplazar' : 'Adjuntar'}
           <span className="sr-only"> archivo de la orden {numero}</span>
         </button>
         )}

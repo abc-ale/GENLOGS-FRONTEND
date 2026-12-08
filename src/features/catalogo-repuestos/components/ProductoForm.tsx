@@ -11,6 +11,7 @@ import { FileUploader } from "@/components/ui/FileUploader"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils/utils"
+import { archivoDisponible } from "@/lib/archivos"
 import { productoSchema } from "@/lib/validators/producto.schema"
 import type { ProductoFormValues } from "@/lib/validators/producto.schema"
 import { ETIQUETA_TIPO_DOCUMENTO, TIPOS_DOCUMENTO } from "@/types/producto.types"
@@ -405,9 +406,16 @@ export function ProductoForm({
               {documentosExistentes.map((doc) => (
                 <li key={doc.idDocumento} className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <a href={doc.urlDocumento} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                    {doc.nombreDocumento}
-                  </a>
+                  {archivoDisponible(doc.urlDocumento) ? (
+                    <a href={doc.urlDocumento} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                      {doc.nombreDocumento}
+                    </a>
+                  ) : (
+                    // Documento de prueba con dirección inventada: se muestra sin enlace.
+                    <span className="text-muted-foreground">
+                      {doc.nombreDocumento} <span className="text-xs">(no disponible)</span>
+                    </span>
+                  )}
                   <span className="text-xs text-muted-foreground">
                     {ETIQUETA_TIPO_DOCUMENTO[doc.tipoDocumento] ?? doc.tipoDocumento}
                   </span>

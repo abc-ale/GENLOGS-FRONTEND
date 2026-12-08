@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { FileText, ImageOff, LogIn, Package, Search, X } from "lucide-react"
 import { listarCatalogoPublico, type ProductoPublico } from "@/api/catalogoPublicoApi"
 import logoGenlogs from "@/assets/GENLOGS.png"
+import { archivoDisponible } from "@/lib/archivos"
 import {
   ORDEN_PRODUCTOS_POR_DEFECTO,
   ORDENES_CATALOGO_PUBLICO,
@@ -50,7 +51,8 @@ function DetalleProducto({ producto, onClose }: { producto: ProductoPublico; onC
 
   const marca = marcaDe(producto)
   const caracteristicas = producto.caracteristicas ?? []
-  const documentos = producto.documentos ?? []
+  // Solo los documentos que se pueden abrir (los de prueba con dirección inventada no).
+  const documentos = (producto.documentos ?? []).filter((d) => archivoDisponible(d.urlDocumento))
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4" onClick={onClose}>

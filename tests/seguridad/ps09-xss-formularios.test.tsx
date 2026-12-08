@@ -118,15 +118,25 @@ describe("PS-09 XSS en formularios", () => {
     expect(screen.getAllByText(ATAQUES.svg).length).toBeGreaterThanOrEqual(2) // categoría y característica
   })
 
-  it("PS-09.4 Un enlace guardado como javascript: queda bloqueado por React", () => {
+  it("PS-09.4 Un documento guardado con un enlace javascript: no se muestra como enlace", () => {
     const { container } = render(<ProductoDetalle producto={productoConAtaques()} />)
 
-    const enlace = container.querySelector("a")
-    expect(enlace).not.toBeNull()
-    expect(enlace!.getAttribute("href")).not.toContain("alert")
-    expect(enlace!.getAttribute("rel")).toContain("noreferrer")
+    // lib/archivos.ts solo acepta enlaces http/https: el documento con "javascript:" se omite.
+    const enlaces = Array.from(container.querySelectorAll("a"))
+    expect(enlaces.some((a) => (a.getAttribute("href") ?? "").toLowerCase().startsWith("javascript:"))).toBe(false)
+    expect(enlaces.some((a) => (a.getAttribute("href") ?? "").includes("alert"))).toBe(false)
 
-    enlace!.click()
+    enlaces.forEach((a) => a.click())
+    expect(alerta).not.toHaveBeenCalled()
+  })
+
+  it("PS-09.5 Si llegara a mostrarse, React igual bloquea un enlace javascript:", () => {
+    const { container } = render(<a href={"javascript:alert('XSS')"} rel="noreferrer">enlace</a>)
+    const href = container.querySelector("a")!.getAttribute("href") ?? ""
+
+    // React reemplaza la dirección por una que solo lanza un error de seguridad.
+    expect(href).not.toContain("alert")
+    expect(href).toContain("React has blocked a javascript: URL")
     expect(alerta).not.toHaveBeenCalled()
   })
 })
