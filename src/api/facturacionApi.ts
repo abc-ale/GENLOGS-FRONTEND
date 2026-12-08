@@ -21,8 +21,18 @@ export const facturacionApi = {
   crear: (data: FacturaInput) => axiosClient.post<Factura>('/facturacion', data).then((r) => r.data),
   cambiarEstado: (id: number, estado: EstadoFacturacion) =>
     axiosClient.patch<Factura>(`/facturacion/${id}/estado`, { codigoEstado: estado }).then((r) => r.data),
-  // El PDF del comprobante se genera en el navegador (FacturacionPage); la anulación
-  // se hace cambiando el estado a ANULADA. El backend no tiene /pdf, /anular ni /enviar-sunat.
+  /**
+   * PDF del comprobante generado por el backend (FacturacionPdfLayout), con el mismo
+   * formato que el PDF de la cotización. La anulación se hace cambiando el estado a ANULADA.
+   */
+  descargarPdf: (id: number) =>
+    axiosClient
+      .get<Blob>(`/facturacion/${id}/pdf`, {
+        responseType: 'blob',
+        timeout: 120_000,
+        headers: { Accept: 'application/pdf' },
+      })
+      .then((r) => r.data),
   // Catálogos que pide el registro de la facturación (CU-23).
   listarTiposComprobante: () =>
     axiosClient.get<TipoComprobanteCatalogo[]>('/tipos-comprobante').then((r) => r.data),
