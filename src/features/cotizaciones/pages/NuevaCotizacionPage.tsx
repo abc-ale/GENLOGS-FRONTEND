@@ -10,6 +10,9 @@ import { CotizacionForm } from '../components/CotizacionForm';
 import { CotizacionDetalleForm } from '../components/CotizacionDetalleForm';
 import { ArrowLeft, Save, Loader2, CheckCircle } from 'lucide-react';
 import { useClientes } from '@/features/clientes-proveedores/hooks/useClientes';
+import { aSolicitudCotizacion } from '@/lib/cotizacionRequest';
+import { mensajeErrorApi } from '@/api/productosApi';
+import { useCatalogosCotizacion } from '../hooks/useCatalogosCotizacion';
 
 
 
@@ -34,6 +37,8 @@ export const NuevaCotizacionPage: React.FC = () => {
 
   const { mutate: crearCotizacion, isPending, isSuccess, data: cotizacionCreada } =
     useCrearCotizacion();
+  const catalogos = useCatalogosCotizacion();
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
 const moneda = useWatch({ control: methods.control, name: 'moneda' });
 
@@ -45,7 +50,19 @@ const moneda = useWatch({ control: methods.control, name: 'moneda' });
   };
 
   const onSubmit = (data: CrearCotizacionFormData) => {
-    crearCotizacion(data);
+    setErrorEnvio(null);
+    let solicitud;
+    try {
+      // El formulario usa códigos (PEN, CREDITO_30); el backend espera ids y "lineas".
+      solicitud = aSolicitudCotizacion(data, catalogos.monedas, catalogos.condiciones);
+    } catch (e) {
+      setErrorEnvio(e instanceof Error ? e.message : 'No se pudo preparar la cotización.');
+      return;
+    }
+    crearCotizacion(solicitud, {
+      onSuccess: () => setStep('success'),
+      onError: (e) => setErrorEnvio(mensajeErrorApi(e, 'No se pudo crear la cotización.')),
+    });
   };
 
   if (step === 'success' && isSuccess && cotizacionCreada) {
@@ -139,6 +156,12 @@ const moneda = useWatch({ control: methods.control, name: 'moneda' });
 
             {step === 'detalles' && (
               <CotizacionDetalleForm moneda={moneda || 'PEN'} />
+            )}
+
+            {errorEnvio && (
+              <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                {errorEnvio}
+              </p>
             )}
 
             {/* Navigation Buttons */}

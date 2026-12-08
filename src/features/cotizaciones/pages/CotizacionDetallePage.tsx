@@ -24,6 +24,7 @@ import {
   Loader2,
   AlertCircle,
   Download,
+  Pencil,
 } from 'lucide-react';
 
 export const CotizacionDetallePage: React.FC = () => {
@@ -158,9 +159,17 @@ export const CotizacionDetallePage: React.FC = () => {
               </p>
             </div>
           </div>
-          {/* Botón "Editar" retirado: la ruta /cotizaciones/:id/editar no existe
-              (aún no hay pantalla de edición de cotizaciones) y el navigate
-              acababa en la ruta comodín que redirige al dashboard. */}
+          {/* Editar: solo en Borrador (antes de enviarla) y solo el Asesor Comercial (CU-15). */}
+          {cotizacion.estadoCotizacion === EstadoCotizacion.BORRADOR && puede('cotizaciones.gestionar') && (
+            <button
+              type="button"
+              onClick={() => navigate(`/cotizaciones/${cotizacionId}/editar`)}
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Editar
+            </button>
+          )}
         </div>
 
         {/* Status Bar */}
