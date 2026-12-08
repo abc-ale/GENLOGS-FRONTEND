@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import type { ReactNode } from "react"
 import { FileText } from "lucide-react"
 import { ETIQUETA_TIPO_DOCUMENTO } from "@/types/producto.types"
+import { archivoDisponible } from "@/lib/archivos"
 import type { CaracteristicaProducto, Producto } from "@/types/producto.types"
 
 interface ProductoDetalleProps {
@@ -43,7 +44,8 @@ export function ProductoDetalle({ producto, acciones }: ProductoDetalleProps) {
     }
   }, [producto.caracteristicas])
 
-  const documentos = producto.documentos ?? []
+  // Solo los documentos que se pueden abrir (los de prueba con dirección inventada no).
+  const documentos = (producto.documentos ?? []).filter((d) => archivoDisponible(d.urlDocumento))
   const hayFilasTabla = otras.length > 0 || !!producto.procedencia
 
   return (

@@ -5,6 +5,7 @@ import type { AdjuntoCotizacion } from '@/types/cotizacion.types';
 import { formatearTamanioArchivo, formatearFecha } from '@/lib/formatters/codigoCotizacion';
 import { useCargarAdjunto, useEliminarAdjunto } from '../hooks/useCotizacionesMutations';
 import { Upload, X, File, Download, Loader2 } from 'lucide-react';
+import { archivoDisponible } from '@/lib/archivos';
 
 interface AdjuntoCotizacionUploaderProps {
   cotizacionId: number;
@@ -209,15 +210,21 @@ export const AdjuntoCotizacionUploader: React.FC<AdjuntoCotizacionUploaderProps>
                 </div>
 
                 <div className="flex items-center gap-2 ml-4">
-                  <a
-                    href={adjunto.urlArchivo || adjunto.urlCloudinary}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex p-2 text-accent hover:bg-accent/10 rounded-lg transition"
-                    title="Descargar"
-                  >
-                    <Download className="w-4 h-4" />
-                  </a>
+                  {archivoDisponible(adjunto.urlArchivo || adjunto.urlCloudinary) ? (
+                    <a
+                      href={adjunto.urlArchivo || adjunto.urlCloudinary}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex p-2 text-accent hover:bg-accent/10 rounded-lg transition"
+                      title="Descargar"
+                      aria-label={`Descargar ${adjunto.nombreArchivo}`}
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
+                  ) : (
+                    // Archivo de prueba con dirección inventada: no se ofrece descargarlo.
+                    <span className="text-xs text-muted-foreground">No disponible</span>
+                  )}
 
                   {!readonly && (
                     <button
