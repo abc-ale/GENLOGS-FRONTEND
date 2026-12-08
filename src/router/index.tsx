@@ -18,6 +18,7 @@ import { ReportesPage } from '@/features/reportes/pages/ReportesPage'
 import { CotizacionesListPage } from '@/features/cotizaciones/pages/CotizacionesListPage'
 import { NuevaCotizacionPage } from '@/features/cotizaciones/pages/NuevaCotizacionPage'
 import { CotizacionDetallePage } from '@/features/cotizaciones/pages/CotizacionDetallePage'
+import { EditarCotizacionPage } from '@/features/cotizaciones/pages/EditarCotizacionPage'
 import ClientesListPage from '@/features/clientes-proveedores/pages/ClientesListPage'
 import ClienteDetallePage from '@/features/clientes-proveedores/pages/ClienteDetallePage'
 import ProveedoresListPage from '@/features/clientes-proveedores/pages/ProveedoresListPage'
@@ -52,7 +53,10 @@ export const router = createBrowserRouter([
     { element: <RoleGuard permiso="ver.dashboard" />, children: [{ path: '/dashboard', element: <DashboardPage /> }] },
     { element: <RoleGuard permiso="ver.reportes" />, children: [{ path: '/reportes', element: <ReportesPage /> }] },
     { element: <RoleGuard permiso="ver.facturacion" />, children: [{ path: '/facturacion', element: <FacturacionPage /> }] },
-    { element: <RoleGuard permiso="cotizaciones.gestionar" />, children: [{ path: '/cotizaciones/nueva', element: <NuevaCotizacionPage /> }] },
+    { element: <RoleGuard permiso="cotizaciones.gestionar" />, children: [
+      { path: '/cotizaciones/nueva', element: <NuevaCotizacionPage /> },
+      { path: '/cotizaciones/:id/editar', element: <EditarCotizacionPage /> },
+    ] },
     { element: <RoleGuard permiso="productos.gestionar" />, children: [
       { path: '/catalogo-repuestos/nuevo', element: <NuevoProductoPage /> },
       { path: '/catalogo-repuestos/:id/editar', element: <EditarProductoPage /> },

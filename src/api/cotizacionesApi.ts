@@ -1,7 +1,7 @@
 import { axiosClient } from "@/api/axiosClient"
+import type { CotizacionBackendRequest } from "@/lib/cotizacionRequest"
 import type {
   Cotizacion,
-  CreateCotizacionRequest,
   CotizacionesListResponse,
   CotizacionesFilterParams,
   UpdateEstadoCotizacionRequest,
@@ -93,7 +93,7 @@ export const cotizacionesApi = {
         id: Number(linea.idCotizacionDetalle ?? 0),
         idProducto: linea.idProducto == null ? null : Number(linea.idProducto),
         idServicio: linea.idServicio == null ? null : Number(linea.idServicio),
-        idUnidadMedida: 0,
+        idUnidadMedida: Number(linea.idUnidadMedida ?? 0),
         producto,
         servicio,
         descripcion,
@@ -144,9 +144,16 @@ export const cotizacionesApi = {
     }
   },
 
-  async crearCotizacion(data: CreateCotizacionRequest): Promise<Cotizacion> {
-    const response = await axiosClient.post<Cotizacion>("/cotizaciones", data)
-    return response.data
+  /** Crea una cotización. El cuerpo se arma con aSolicitudCotizacion (lib/cotizacionRequest). */
+  async crearCotizacion(data: CotizacionBackendRequest): Promise<Cotizacion> {
+    const response = await axiosClient.post<Record<string, unknown>>("/cotizaciones", data)
+    return normalizarCotizacionApi(response.data)
+  },
+
+  /** Edita una cotización en Borrador (PUT). Una cotización ya enviada responde 400. */
+  async editarCotizacion(id: number, data: CotizacionBackendRequest): Promise<Cotizacion> {
+    const response = await axiosClient.put<Record<string, unknown>>(`/cotizaciones/${id}`, data)
+    return normalizarCotizacionApi(response.data)
   },
 
   async cambiarEstadoCotizacion(

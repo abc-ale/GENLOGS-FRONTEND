@@ -57,9 +57,13 @@ export const CotizacionDetalleForm: React.FC<Props> = ({ moneda }) => {
 interface ItemSeleccionado { tipo: TipoItem; id: number; nombre: string; unidadId: number; unidad: string; stock?: number; precio: number }
 interface RowProps { index: number; moneda: string; onRemove: () => void; onSelect: (item: ItemSeleccionado) => void }
 const DetalleRow: React.FC<RowProps> = ({ index, moneda, onRemove, onSelect }) => {
-  const { register, watch, setValue } = useFormContext<CrearCotizacionFormData>();
-  const [tipo, setTipo] = useState<TipoItem>('producto');
-  const [busqueda, setBusqueda] = useState('');
+  const { register, watch, setValue, getValues } = useFormContext<CrearCotizacionFormData>();
+  // Al editar una cotización, la fila ya trae su producto o servicio: se muestra su nombre.
+  const [tipo, setTipo] = useState<TipoItem>(() => (getValues(`detalles.${index}.idServicio`) ? 'servicio' : 'producto'));
+  const [busqueda, setBusqueda] = useState(() => {
+    const d = getValues(`detalles.${index}`);
+    return d?.producto ?? d?.servicio ?? d?.descripcion ?? '';
+  });
   const [abierto, setAbierto] = useState(false);
   const [seleccion, setSeleccion] = useState<ItemSeleccionado | null>(null);
   const detalle = watch(`detalles.${index}`);
