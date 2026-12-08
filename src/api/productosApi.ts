@@ -18,6 +18,7 @@ function limpiarFiltros(filtros: ProductoFiltros): ProductoFiltros {
   if (filtros.nombre?.trim()) limpio.nombre = filtros.nombre.trim()
   if (filtros.idCategoriaProducto) limpio.idCategoriaProducto = filtros.idCategoriaProducto
   if (filtros.idMarca) limpio.idMarca = filtros.idMarca
+  if (filtros.orden) limpio.orden = filtros.orden
   limpio.page = filtros.page ?? 0
   limpio.size = filtros.size ?? 12
   return limpio

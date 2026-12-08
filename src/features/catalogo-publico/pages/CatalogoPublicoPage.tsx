@@ -4,6 +4,12 @@ import { useQuery } from "@tanstack/react-query"
 import { FileText, ImageOff, LogIn, Package, Search, X } from "lucide-react"
 import { listarCatalogoPublico, type ProductoPublico } from "@/api/catalogoPublicoApi"
 import logoGenlogs from "@/assets/GENLOGS.png"
+import {
+  ORDEN_PRODUCTOS_POR_DEFECTO,
+  ORDENES_CATALOGO_PUBLICO,
+  ordenarProductos,
+  type OrdenProductos,
+} from "@/lib/ordenProductos"
 
 function categoriaDe(p: ProductoPublico): string {
   return p.categoriaNombre || p.categoria || "Sin categoría"
@@ -126,6 +132,7 @@ function DetalleProducto({ producto, onClose }: { producto: ProductoPublico; onC
 export function CatalogoPublicoPage() {
   const [busqueda, setBusqueda] = useState("")
   const [categoria, setCategoria] = useState("")
+  const [orden, setOrden] = useState<OrdenProductos>(ORDEN_PRODUCTOS_POR_DEFECTO)
   const [seleccionado, setSeleccionado] = useState<ProductoPublico | null>(null)
 
   const { data = [], isLoading, isError, refetch } = useQuery({
@@ -142,12 +149,13 @@ export function CatalogoPublicoPage() {
 
   const filtrados = useMemo(() => {
     const termino = normalizar(busqueda.trim())
-    return data.filter((p) => {
+    const visibles = data.filter((p) => {
       if (categoria && categoriaDe(p) !== categoria) return false
       if (!termino) return true
       return [p.nombreProducto, p.codigoProducto, marcaDe(p) ?? ""].some((t) => normalizar(t).includes(termino))
     })
-  }, [data, busqueda, categoria])
+    return ordenarProductos(visibles, orden)
+  }, [data, busqueda, categoria, orden])
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -194,6 +202,18 @@ export function CatalogoPublicoPage() {
               <option value="">Todas las categorías</option>
               {categorias.map((c) => (
                 <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="sm:w-64">
+            <span className="sr-only">Ordenar por</span>
+            <select
+              value={orden}
+              onChange={(e) => setOrden(e.target.value as OrdenProductos)}
+              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
+            >
+              {ORDENES_CATALOGO_PUBLICO.map((o) => (
+                <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
               ))}
             </select>
           </label>

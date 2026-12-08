@@ -79,6 +79,8 @@ export interface ProductoFiltros {
   nombre?: string
   idCategoriaProducto?: number
   idMarca?: number
+  /** Orden del selector "Ordenar por" (ver lib/ordenProductos.ts). Por defecto, de menor a mayor. */
+  orden?: string
   /** Base 0, igual que Spring Data. */
   page?: number
   size?: number
