@@ -11,6 +11,7 @@ import { PaginationBar } from "@/components/ui/PaginationBar"
 import { useProductos } from "@/hooks/useProductos"
 import { usePermisos } from "@/hooks/usePermisos"
 import { cn } from "@/lib/utils/utils"
+import { ORDEN_PRODUCTOS_POR_DEFECTO, ORDENES_PRODUCTOS, type OrdenProductos } from "@/lib/ordenProductos"
 import type { ProductoFiltros } from "@/types/producto.types"
 import { CategoriaSelector } from "../components/CategoriaSelector"
 import { ProductoCard, ProductoCardSkeleton } from "../components/ProductoCard"
@@ -26,10 +27,11 @@ export function CatalogoProductosPage() {
   const [texto, setTexto] = useState("")
   const [idCategoria, setIdCategoria] = useState<number | undefined>(undefined)
   const [idMarca, setIdMarca] = useState<number | undefined>(undefined)
+  const [orden, setOrden] = useState<OrdenProductos>(ORDEN_PRODUCTOS_POR_DEFECTO)
   const [textoDebounced] = useDebounce(texto.trim(), 400)
 
-  // La página se resetea sola cuando cambia cualquier filtro, sin efectos.
-  const claveFiltros = JSON.stringify([textoDebounced, idCategoria, idMarca])
+  // La página se resetea sola cuando cambia cualquier filtro o el orden, sin efectos.
+  const claveFiltros = JSON.stringify([textoDebounced, idCategoria, idMarca, orden])
   const [paginaActual, setPaginaActual] = useState({ clave: claveFiltros, pagina: 0 })
   const pagina = paginaActual.clave === claveFiltros ? paginaActual.pagina : 0
 
@@ -39,6 +41,7 @@ export function CatalogoProductosPage() {
     codigo: textoDebounced || undefined,
     idCategoriaProducto: idCategoria,
     idMarca,
+    orden,
     page: pagina,
     size: TAMANIO_PAGINA,
   }
@@ -124,6 +127,21 @@ export function CatalogoProductosPage() {
             </option>
           ))}
         </select>
+
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          Ordenar por
+          <select
+            value={orden}
+            onChange={(e) => setOrden(e.target.value as OrdenProductos)}
+            className={cn(selectClass, "w-56 text-foreground")}
+          >
+            {ORDENES_PRODUCTOS.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
 
         {hayFiltros && (
           <Button type="button" variant="ghost" size="sm" onClick={limpiarFiltros}>
