@@ -8,72 +8,28 @@ import { facturacionApi } from '@/api/facturacionApi'
 import { ErrorBanner } from '@/components/ui/ErrorBanner'
 import { TableSkeletonRows } from '@/components/ui/TableSkeletonRows'
 import { PaginationBar } from '@/components/ui/PaginationBar'
-import { normalizarCodigoMoneda } from '@/lib/formatters/currency'
 import { EstadoFacturacion } from '@/types/facturacion.types'
-import type { Factura, DetalleFacturacion } from '@/types/facturacion.types'
-import logoGenlogs from '@/assets/GENLOGS.png'
+import type { Factura } from '@/types/facturacion.types'
 import { usePermisos } from '@/hooks/usePermisos'
+import { mensajeErrorApi } from '@/api/productosApi'
 
-async function logoComoDataUrl(): Promise<string> {
-  const response = await fetch(logoGenlogs)
-  if (!response.ok) throw new Error('No se pudo cargar el logo de la empresa.')
-  const blob = await response.blob()
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('No se pudo leer el logo.'))
-    reader.onerror = () => reject(new Error('No se pudo leer el logo.'))
-    reader.readAsDataURL(blob)
-  })
+/** Guarda un PDF recibido del backend con el nombre indicado. */
+function guardarPdf(pdf: Blob, nombreArchivo: string) {
+  const url = window.URL.createObjectURL(pdf)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nombreArchivo
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1500)
 }
 
-async function generarPdfFacturacion(factura: Factura, lineas: DetalleFacturacion[]) {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  const logo = await logoComoDataUrl()
-  doc.addImage(logo, 'PNG', 14, 12, 48, 19)
-  doc.setTextColor(22, 52, 91)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(16)
-  doc.text('REPORTE DE FACTURACIÓN', 14, 42)
-  doc.setDrawColor(218, 228, 241)
-  doc.line(14, 46, 196, 46)
-
-  const moneda = normalizarCodigoMoneda(factura.moneda)
-  const dinero = (valor: number | undefined) => `${moneda} ${Number(valor ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  doc.setTextColor(45, 55, 72)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
-  doc.text(`Comprobante: ${factura.codigoComprobante || factura.numeroComprobante || '—'}`, 14, 55)
-  doc.text(`Cliente: ${factura.clienteRazonSocial || factura.cliente || '—'}`, 14, 62)
-  doc.text(`Orden de compra: ${factura.numeroOrdenCompra || `#${factura.idOrdenCompra}`}`, 14, 69)
-  doc.text(`Fecha de emisión: ${factura.fechaEmision || '—'}`, 14, 76)
-  doc.text(`Fecha de vencimiento: ${factura.fechaVencimiento || '—'}`, 108, 76)
-  doc.text(`Estado: ${factura.estadoCodigo || factura.estado || '—'}`, 14, 83)
-
-  autoTable(doc, {
-    startY: 91,
-    head: [['Descripción', 'Cant.', 'P. unitario', 'Descuento', 'Importe']],
-    body: lineas.length ? lineas.map((linea) => [linea.descripcionPersonalizada || linea.productoNombre || linea.servicioNombre || 'Ítem', String(linea.cantidad ?? 0), dinero(linea.precioUnitario), dinero(linea.descuentoUnitario), dinero(linea.importeLinea)]) : [['Sin líneas registradas', '', '', '', '']],
-    theme: 'grid',
-    headStyles: { fillColor: [22, 52, 91], textColor: 255, fontStyle: 'bold' },
-    styles: { font: 'helvetica', fontSize: 9, cellPadding: 3 },
-    alternateRowStyles: { fillColor: [245, 248, 252] },
-  })
-  const finTabla = (doc as typeof doc & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 105
-  const y = finTabla + 12
-  doc.setFont('helvetica', 'normal')
-  doc.text(`Total: ${dinero(factura.total)}`, 196, y, { align: 'right' })
-  doc.text(`Pagado: ${dinero(factura.montoPagado)}`, 196, y + 7, { align: 'right' })
-  doc.setFont('helvetica', 'bold')
-  doc.setTextColor(22, 52, 91)
-  doc.text(`Saldo pendiente: ${dinero(factura.saldoPendiente ?? (factura.total - factura.montoPagado))}`, 196, y + 15, { align: 'right' })
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(120, 130, 145)
-  doc.text('GENLOGS S.A.C. · RUC 20516185644', 14, 285)
-  const filename = String(factura.codigoComprobante || factura.idFacturacion).replace(/[^a-zA-Z0-9_-]/g, '_')
-  doc.save(`facturacion-${filename}.pdf`)
+/** facturacion-B001-00000037.pdf (mismo nombre que antes). */
+function nombrePdfFacturacion(factura: Pick<Factura, 'codigoComprobante' | 'idFacturacion'>): string {
+  const codigo = String(factura.codigoComprobante || factura.idFacturacion).replace(/[^a-zA-Z0-9_-]/g, '_')
+  return `facturacion-${codigo}.pdf`
 }
 
 const OPCIONES_ESTADO: OpcionEstado[] = [
@@ -97,17 +53,15 @@ export function FacturacionPage() {
   // CU-23 y CU-24: solo el Contador General registra facturación y cambia su estado.
   const puedeGestionar = usePermisos().puede('facturacion.gestionar')
 
+  // El PDF lo genera el backend, con el mismo formato que el de la cotización.
   const descargarPdf = async (factura: Factura) => {
     try {
       setDescargandoId(factura.idFacturacion)
-      const [detalle, completa] = await Promise.all([
-        facturacionApi.listarDetalle(factura.idFacturacion),
-        facturacionApi.obtener(factura.idFacturacion),
-      ])
-      await generarPdfFacturacion({ ...factura, ...completa }, detalle)
+      const pdf = await facturacionApi.descargarPdf(factura.idFacturacion)
+      guardarPdf(pdf, nombrePdfFacturacion(factura))
     } catch (error) {
-      console.error('No se pudo generar el PDF de facturación:', error)
-      window.alert(`No se pudo generar el PDF. ${error instanceof Error ? error.message : 'Verifica tu conexión e inténtalo nuevamente.'}`)
+      console.error('No se pudo descargar el PDF de facturación:', error)
+      window.alert(mensajeErrorApi(error, 'No se pudo descargar el PDF. Verifica tu conexión e inténtalo nuevamente.'))
     } finally {
       setDescargandoId(null)
     }
