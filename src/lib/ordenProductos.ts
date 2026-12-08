@@ -19,7 +19,20 @@ export const ORDENES_CATALOGO_PUBLICO = ORDENES_PRODUCTOS.filter((o) => o.valor 
 
 interface ProductoOrdenable {
   idProducto: number
+  codigoProducto: string
   nombreProducto: string
+}
+
+/**
+ * Compara por código (PRD-00001, PRD-00002…). Se ordena por el código y no por el id
+ * interno, porque el id no sigue el orden de los códigos (PRD-00023 tiene el id 449).
+ * La comparación "numeric" ordena bien aunque algún código no tenga ceros a la izquierda.
+ */
+function compararCodigo(a: ProductoOrdenable, b: ProductoOrdenable): number {
+  return (
+    (a.codigoProducto ?? "").localeCompare(b.codigoProducto ?? "", "es", { numeric: true }) ||
+    a.idProducto - b.idProducto
+  )
 }
 
 /**
@@ -30,12 +43,10 @@ export function ordenarProductos<T extends ProductoOrdenable>(productos: T[], or
   const copia = [...productos]
   switch (orden) {
     case "codigo-desc":
-      return copia.sort((a, b) => b.idProducto - a.idProducto)
+      return copia.sort((a, b) => compararCodigo(b, a))
     case "nombre-asc":
-      return copia.sort(
-        (a, b) => a.nombreProducto.localeCompare(b.nombreProducto, "es") || a.idProducto - b.idProducto,
-      )
+      return copia.sort((a, b) => a.nombreProducto.localeCompare(b.nombreProducto, "es") || compararCodigo(a, b))
     default:
-      return copia.sort((a, b) => a.idProducto - b.idProducto)
+      return copia.sort(compararCodigo)
   }
 }
