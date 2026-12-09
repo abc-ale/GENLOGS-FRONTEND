@@ -4,7 +4,7 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQuery } from "@tanstack/react-query"
 import { FileText, Loader2, Plus, Trash2 } from "lucide-react"
-import { listarMarcas } from "@/api/marcasApi"
+import { obtenerSiguienteCodigo } from "@/api/productosApi"
 import { listarUnidadesMedida } from "@/api/unidadesMedidaApi"
 import { Button } from "@/components/ui/button"
 import { FileUploader } from "@/components/ui/FileUploader"
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils/utils"
 import { archivoDisponible } from "@/lib/archivos"
-import { productoSchema } from "@/lib/validators/producto.schema"
+import { productoNuevoSchema, productoSchema } from "@/lib/validators/producto.schema"
 import type { ProductoFormValues } from "@/lib/validators/producto.schema"
 import { ETIQUETA_TIPO_DOCUMENTO, TIPOS_DOCUMENTO } from "@/types/producto.types"
 import type {
@@ -22,9 +22,15 @@ import type {
   TipoDocumento,
 } from "@/types/producto.types"
 import { CategoriaSelector } from "./CategoriaSelector"
+import { MarcaSelector } from "./MarcaSelector"
 
 interface ProductoFormProps {
   defaultValues?: Partial<ProductoFormValues>
+  /**
+   * Producto nuevo: el código no se escribe. Se muestra el que le tocará
+   * (PRD-00431) y el backend lo asigna al guardar.
+   */
+  codigoAutomatico?: boolean
   /** En edición: documentos ya asociados al producto (solo lectura). */
   documentosExistentes?: DocumentoProducto[]
   onSubmit: (values: ProductoFormValues, medios: MediosNuevosProducto) => void
@@ -76,6 +82,7 @@ function Campo({
 
 export function ProductoForm({
   defaultValues,
+  codigoAutomatico = false,
   documentosExistentes = [],
   onSubmit,
   onCancel,
@@ -86,10 +93,12 @@ export function ProductoForm({
   const uid = useId()
   const idDe = (campo: string) => `${uid}-${campo}`
 
-  const { data: marcas, isLoading: cargandoMarcas } = useQuery({
-    queryKey: ["marcas"],
-    queryFn: listarMarcas,
-    staleTime: 5 * 60_000,
+  // Solo informativo: el código definitivo lo asigna el backend al guardar.
+  const { data: siguienteCodigo, isLoading: cargandoCodigo } = useQuery({
+    queryKey: ["productos", "siguiente-codigo"],
+    queryFn: obtenerSiguienteCodigo,
+    enabled: codigoAutomatico,
+    staleTime: 0,
   })
   const { data: unidades, isLoading: cargandoUnidades } = useQuery({
     queryKey: ["unidades-medida"],
@@ -103,7 +112,7 @@ export function ProductoForm({
     control,
     formState: { errors },
   } = useForm<ProductoFormValues>({
-    resolver: zodResolver(productoSchema),
+    resolver: zodResolver(codigoAutomatico ? productoNuevoSchema : productoSchema),
     defaultValues: {
       codigoProducto: "",
       stock: 0,
@@ -148,14 +157,31 @@ export function ProductoForm({
 
         <div className="grid gap-4 md:grid-cols-2">
           <Campo id={idDe("codigo")} label="Código" error={errors.codigoProducto?.message}>
-            <Input
-              id={idDe("codigo")}
-              autoComplete="off"
-              aria-invalid={!!errors.codigoProducto}
-              aria-describedby={errors.codigoProducto ? `${idDe("codigo")}-error` : undefined}
-              className={cn(errors.codigoProducto && "border-destructive")}
-              {...register("codigoProducto")}
-            />
+            {codigoAutomatico ? (
+              <>
+                {/* El valor del formulario queda vacío: el backend asigna el código al guardar. */}
+                <Input
+                  id={idDe("codigo")}
+                  readOnly
+                  aria-readonly
+                  aria-describedby={`${idDe("codigo")}-ayuda`}
+                  value={cargandoCodigo ? "Calculando…" : (siguienteCodigo ?? "Se asigna al guardar")}
+                  className="bg-muted text-muted-foreground"
+                />
+                <p id={`${idDe("codigo")}-ayuda`} className="text-xs text-muted-foreground">
+                  Se genera automáticamente al guardar.
+                </p>
+              </>
+            ) : (
+              <Input
+                id={idDe("codigo")}
+                autoComplete="off"
+                aria-invalid={!!errors.codigoProducto}
+                aria-describedby={errors.codigoProducto ? `${idDe("codigo")}-error` : undefined}
+                className={cn(errors.codigoProducto && "border-destructive")}
+                {...register("codigoProducto")}
+              />
+            )}
           </Campo>
 
           <Campo id={idDe("stock")} label="Stock disponible" error={errors.stock?.message}>
@@ -229,21 +255,12 @@ export function ProductoForm({
               control={control}
               name="idMarca"
               render={({ field }) => (
-                <select
+                <MarcaSelector
                   id={idDe("marca")}
-                  value={field.value ?? ""}
-                  onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                  value={field.value}
+                  onChange={(idMarca) => field.onChange(idMarca)}
                   onBlur={field.onBlur}
-                  disabled={cargandoMarcas}
-                  className={cn(selectClass, "border-input")}
-                >
-                  <option value="">{cargandoMarcas ? "Cargando…" : "Sin marca"}</option>
-                  {marcas?.map((m) => (
-                    <option key={m.idMarca} value={m.idMarca}>
-                      {m.nombreMarca}
-                    </option>
-                  ))}
-                </select>
+                />
               )}
             />
           </Campo>

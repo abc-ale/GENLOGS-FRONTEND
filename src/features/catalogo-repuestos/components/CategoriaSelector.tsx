@@ -118,7 +118,6 @@ export function CategoriaSelector({
       {opciones.map(({ categoria, profundidad }) => (
         <option key={categoria.idCategoriaProducto} value={categoria.idCategoriaProducto}>
           {"\u00A0\u00A0".repeat(profundidad)}
-          {profundidad > 0 ? "↳ " : ""}
           {categoria.nombreCategoria}
         </option>
       ))}

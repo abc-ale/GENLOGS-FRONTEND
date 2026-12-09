@@ -66,6 +66,14 @@ export const productoSchema = z.object({
     }),
 })
 
+/**
+ * Producto nuevo: el código no se escribe, lo asigna el backend al guardar
+ * (PRD-00431). Por eso aquí puede ir vacío.
+ */
+export const productoNuevoSchema = productoSchema.extend({
+  codigoProducto: z.string().trim().max(30, "Máximo 30 caracteres"),
+})
+
 export type ProductoFormValues = z.infer<typeof productoSchema>
 export type CaracteristicaFormValues = z.infer<typeof caracteristicaSchema>
 
