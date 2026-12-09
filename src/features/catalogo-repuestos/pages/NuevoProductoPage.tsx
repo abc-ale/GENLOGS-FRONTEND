@@ -48,6 +48,7 @@ export function NuevoProductoPage() {
       </div>
 
       <ProductoForm
+        codigoAutomatico
         onSubmit={handleSubmit}
         onCancel={() => navigate("/catalogo-repuestos")}
         submitting={isPending}

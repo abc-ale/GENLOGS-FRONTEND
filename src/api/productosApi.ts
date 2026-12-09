@@ -36,6 +36,12 @@ export async function obtenerProducto(id: number): Promise<Producto> {
   return data
 }
 
+/** Código que recibirá el próximo producto nuevo (el backend lo asigna al guardar). */
+export async function obtenerSiguienteCodigo(): Promise<string> {
+  const { data } = await http.get<{ codigoProducto: string }>("/productos/siguiente-codigo")
+  return data.codigoProducto
+}
+
 /** Búsqueda puntual por el código único del producto; incluye stock disponible. */
 export async function obtenerProductoPorCodigo(codigo: string): Promise<Producto> {
   const { data } = await http.get<Producto>(`/productos/codigo/${encodeURIComponent(codigo.trim())}`)
